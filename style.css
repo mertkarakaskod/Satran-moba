@@ -101,3 +101,49 @@ button:disabled{opacity:.45;cursor:not-allowed}
   pointer-events: none;
   animation: hitBurst 0.35s ease-out forwards;
 }
+/* Şah Yeme Bitiriş (Finisher) Ekranı */
+#finisher {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(2, 6, 23, 0.85);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+#finisher.show {
+  display: flex;
+  animation: finFade 0.2s ease-out;
+}
+@keyframes finFade {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+.fin-icon {
+  font-size: 96px;
+  line-height: 1;
+  animation: finSlam 0.45s cubic-bezier(.17,.89,.32,1.28);
+}
+@keyframes finSlam {
+  0% { transform: scale(2.8) translateY(-40px); opacity: 0; }
+  60% { transform: scale(0.95) translateY(0); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.fin-text {
+  margin-top: 12px;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #facc15;
+  text-shadow: 0 0 16px rgba(250, 204, 21, 0.7);
+}
+.fin-media {
+  max-width: 280px;
+  max-height: 280px;
+  border-radius: 16px;
+  border: 3px solid #facc15;
+  box-shadow: 0 0 30px rgba(250, 204, 21, 0.45);
+}
