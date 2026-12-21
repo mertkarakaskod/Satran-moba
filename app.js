@@ -848,3 +848,42 @@ function runDraftTest() {
   out.textContent = 'Draft denge testi başlıyor...';
   setTimeout(step, 0);
 }
+// Şah Yeme Bitiriş (Finisher) Sistemi
+const FINISHER_TEXT = {
+  MK: 'EZİLDİ! 💥',
+  B: 'KESKİN NİŞANCI! 🎯',
+  Q: 'ŞAH MAT! ♛',
+  NQ: 'EFSANEVİ BİTİRİŞ! 🏇',
+  SD: 'SUİKAST! 👻',
+  CH: 'KOPYALANDI! 🦎',
+  SH: 'KALKANLA BİTİRİŞ! 🛡️',
+  N: 'SÜRPRİZ SALDIRI! ♞',
+  R: 'YIKIM! ♜',
+  P: 'TERFİ ÖNCESİ ŞOK! ♟'
+};
+
+function playFinisher(attackerType, onDone) {
+  let el = $('finisher');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'finisher';
+    document.body.appendChild(el);
+  }
+  const gifPath = `./finisher_${attackerType}.gif`;
+  const txt = FINISHER_TEXT[attackerType] || 'ŞAH ALINDI! 👑';
+  const ico = (META[attackerType] && META[attackerType].i) || '👑';
+
+  // Eğer GitHub'da finisher_MK.gif gibi bir dosya varsa onu oynatır, yoksa şık ikon animasyonu gösterir
+  el.innerHTML = `
+    <img class="fin-media" src="${gifPath}" onerror="this.remove();this.nextElementSibling.style.display='block'" />
+    <div class="fin-icon" style="display:none">${ico}</div>
+    <div class="fin-text">${txt}</div>
+  `;
+  el.classList.add('show');
+  triggerHitFX(Math.floor(state.size / 2), Math.floor(state.size / 2), 2, true);
+
+  setTimeout(() => {
+    el.classList.remove('show');
+    if (onDone) onDone();
+  }, 1600);
+}
