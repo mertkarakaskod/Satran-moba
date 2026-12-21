@@ -893,3 +893,17 @@ function playFinisher(attackerType, onDone) {
     if (onDone) onDone();
   }, 1600);
 }
+const SFX_FILES = {
+  win: new Audio('./win.mp3'),
+  rook: new Audio('./rook.mp3'),
+  cap: new Audio('./cap.mp3'),
+  move: new Audio('./move.mp3')
+};
+
+function playMp3(name) {
+  const a = SFX_FILES[name];
+  if (!a) return false;
+  a.currentTime = 0;
+  a.play().catch(() => {});
+  return true;
+}
