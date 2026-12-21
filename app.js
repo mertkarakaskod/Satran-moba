@@ -269,12 +269,24 @@ function leaveRoom() {
   clearInterval(oppTimer); oppTimer = null;
   if (roomRef) {
     if (roomListener) roomRef.off('value', roomListener);
-    if (presRef) { presRef.onDisconnect().cancel(); presRef.update({ online: false, left: true, offlineSince: firebase.database.ServerValue.TIMESTAMP }); }
+    if (presRef) {
+      presRef.onDisconnect().cancel();
+      const refToCheck = roomRef;
+      presRef.update({ online: false, left: true, offlineSince: firebase.database.ServerValue.TIMESTAMP })
+        .then(() => {
+          refToCheck.child('players').once('value', snap => {
+            const pl = snap.val() || {};
+            const anyOnline = Object.values(pl).some(p => p && p.online);
+            if (!anyOnline) refToCheck.remove().catch(() => {});
+          });
+        });
+    }
   }
   if (connRef) connRef.off();
   roomRef = null; roomCode = null; roomListener = null; presRef = null; connRef = null; roomVal = null; lastTurnSeen = null; oppWasOff = false; forfeitDone = false;
   clearSession(); try { history.replaceState(null, '', location.pathname); } catch (e) {}
 }
+
 
 function setStatus(m) { $('status').textContent = m; }
 
