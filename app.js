@@ -753,7 +753,7 @@ _doMove = function(piece, mv) {
   _origDoMove(piece, mv);
     if (state.winner && !_lastEndModal) {
     _lastEndModal = true;
-    playMp3('win') || playSfx('win');
+    playSfx('win');
     const isDraw = state.winner === 'draw';
     const isKingKill = !isDraw && !state.timeout && !state.resigned && !state.forfeit;
     const showEnd = () => {
