@@ -675,3 +675,111 @@ function showGuide() {
 window.addEventListener('resize', () => { if (state && $('game').style.display !== 'none') render(); });
 window.addEventListener('beforeunload', e => { if (roomRef && state && !state.winner) { e.preventDefault(); e.returnValue = ''; } });
 renderPalette(); resetGame(); initMenu(); setInterval(() => { if (state && $('game').style.display !== 'none') updateClock(); }, 250);
+// 4. Ses Efektleri & Oyun Sonu Ekranı
+function playSfx(type) {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    if (type === 'cap') { o.type = 'triangle'; o.frequency.value = 180; g.gain.value = 0.09; o.start(); o.stop(ac.currentTime + 0.14); }
+    else if (type === 'win') { o.type = 'sine'; o.frequency.value = 523; g.gain.value = 0.08; o.start(); o.frequency.setValueAtTime(659, ac.currentTime + 0.1); o.frequency.setValueAtTime(784, ac.currentTime + 0.2); o.stop(ac.currentTime + 0.38); }
+    else { o.type = 'sine'; o.frequency.value = 420; g.gain.value = 0.04; o.start(); o.stop(ac.currentTime + 0.06); }
+  } catch (e) {}
+}
+
+let _lastEndModal = false;
+const _origDoMove = _doMove;
+_doMove = function(piece, mv) {
+  const before = state.pieces.length;
+  _origDoMove(piece, mv);
+  if (state.winner && !_lastEndModal) {
+    _lastEndModal = true;
+    playSfx('win');
+    const isDraw = state.winner === 'draw';
+    const title = isDraw ? '🤝 Beraberlik!' : `🏆 ${state.winner === 'white' ? 'Beyaz' : 'Siyah'} Kazandı!`;
+    const sub = isDraw ? 'Maç berabere bitti.' : (state.timeout ? 'Rakibin süresi doldu.' : state.resigned ? 'Rakip teslim oldu.' : state.forfeit ? 'Rakip ayrıldı.' : 'Şah alındı!');
+    showModal({
+      id: 'gameover',
+      title,
+      html: `<div class="end-badge">${isDraw ? '🤝' : '👑'}</div><p>${sub}</p>`,
+      buttons: [
+        { t: '🔄 Yeni Maç', cls: 'primary', fn: () => { _lastEndModal = false; newGame(); } },
+        { t: '🏠 Ana Menü', cls: '', fn: () => { _lastEndModal = false; exitToMenu(); } }
+      ]
+    });
+  } else if (!state.winner) {
+    _lastEndModal = false;
+    playSfx(state.pieces.length < before ? 'cap' : 'move');
+  }
+};
+
+// 5. Draft Denge Testi
+function runDraftTest() {
+  if (testing) return;
+  testing = true;
+  const N = 20, out = $('sim');
+  let g = 0, w = 0, b = 0, d = 0;
+  const winsByType = {}, usedByType = {};
+
+  function buildDraftState() {
+    const s = init('12arena');
+    s.pieces = [];
+    for (const col of ['white', 'black']) {
+      const r0 = col === 'white' ? 9 : 0;
+      const cnt = {};
+      let left = DRAFT_BUDGET;
+      const put = (ty, r, c) => {
+        const z = META[ty].s;
+        if (r < r0 || r + z > r0 + 3 || c + z > s.size) return false;
+        for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) if (at(s, r + a, c + b)) return false;
+        add(s, ty, col, r, c);
+        return true;
+      };
+      put('K', col === 'white' ? 11 : 0, 4 + Math.floor(Math.random() * 4));
+      const types = Object.keys(DCOST).filter(k => k !== 'K');
+      for (let i = 0; i < 400 && left > 0; i++) {
+        const ty = types[Math.floor(Math.random() * types.length)], [cost, lim] = DCOST[ty];
+        if (cost > left || (cnt[ty] || 0) >= lim) continue;
+        if (put(ty, r0 + Math.floor(Math.random() * 3), Math.floor(Math.random() * s.size))) {
+          cnt[ty] = (cnt[ty] || 0) + 1;
+          left -= cost;
+        }
+      }
+    }
+    return s;
+  }
+
+  function step() {
+    if (g >= N) {
+      const rows = Object.keys(DCOST).filter(k => k !== 'K' && usedByType[k]).map(k => {
+        const rate = ((winsByType[k] || 0) / usedByType[k] * 100).toFixed(0);
+        return `${META[k].i} ${META[k].n} (${DCOST[k][0]}p): %${rate} (${winsByType[k] || 0}/${usedByType[k]})`;
+      }).join('\n');
+      out.textContent = `Draft Denge Testi (${N} maç, derinlik 2)\n⚪ Beyaz: ${w} | 🟣 Siyah: ${b} | 🤝 Beraberlik: ${d}\n\nTaş Kazanma Oranları:\n${rows}`;
+      testing = false;
+      return;
+    }
+    const s = buildDraftState();
+    const wTypes = new Set(s.pieces.filter(p => p.color === 'white').map(p => p.type));
+    const bTypes = new Set(s.pieces.filter(p => p.color === 'black').map(p => p.type));
+    for (let ply = 0; ply < 100 && !s.winner; ply++) {
+      const r = botChoose(s, 2, 300);
+      if (!r) break;
+      apply(s, s.pieces.find(x => x.id === r.id), r.m);
+    }
+    let res = s.winner;
+    if (!res) {
+      let df = 0;
+      for (const p of s.pieces) if (p.type !== 'K') df += (p.color === 'white' ? 1 : -1) * VAL[p.type];
+      res = df >= 3 ? 'white' : df <= -3 ? 'black' : 'draw';
+    }
+    if (res === 'white') w++; else if (res === 'black') b++; else d++;
+    wTypes.forEach(t => { usedByType[t] = (usedByType[t] || 0) + 1; if (res === 'white') winsByType[t] = (winsByType[t] || 0) + 1; });
+    bTypes.forEach(t => { usedByType[t] = (usedByType[t] || 0) + 1; if (res === 'black') winsByType[t] = (winsByType[t] || 0) + 1; });
+    g++;
+    out.textContent = `Draft denge testi çalışıyor: ${g}/${N}...`;
+    setTimeout(step, 0);
+  }
+  out.textContent = 'Draft denge testi başlıyor...';
+  setTimeout(step, 0);
+}
