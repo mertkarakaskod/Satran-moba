@@ -679,13 +679,72 @@ renderPalette(); resetGame(); initMenu(); setInterval(() => { if (state && $('ga
 function playSfx(type) {
   try {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.connect(g); g.connect(ac.destination);
-    if (type === 'cap') { o.type = 'triangle'; o.frequency.value = 180; g.gain.value = 0.09; o.start(); o.stop(ac.currentTime + 0.14); }
-    else if (type === 'win') { o.type = 'sine'; o.frequency.value = 523; g.gain.value = 0.08; o.start(); o.frequency.setValueAtTime(659, ac.currentTime + 0.1); o.frequency.setValueAtTime(784, ac.currentTime + 0.2); o.stop(ac.currentTime + 0.38); }
-    else { o.type = 'sine'; o.frequency.value = 420; g.gain.value = 0.04; o.start(); o.stop(ac.currentTime + 0.06); }
+    const now = ac.currentTime;
+
+    if (type === 'move') {
+      // Tok ahşap tıkırtısı
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(220, now);
+      o.frequency.exponentialRampToValueAtTime(75, now + 0.055);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      o.connect(g); g.connect(ac.destination);
+      o.start(now); o.stop(now + 0.065);
+    } else if (type === 'cap' || type === 'mega') {
+      // Ağır çarpma + kısa gürültü
+      const heavy = type === 'mega';
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(heavy ? 110 : 160, now);
+      o.frequency.exponentialRampToValueAtTime(35, now + (heavy ? 0.22 : 0.12));
+      g.gain.setValueAtTime(heavy ? 0.24 : 0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.24 : 0.13));
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
+      o.connect(f); f.connect(g); g.connect(ac.destination);
+      o.start(now); o.stop(now + (heavy ? 0.25 : 0.14));
+    } else if (type === 'stealth') {
+      // Gölge gizlenme/çıkma
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(520, now);
+      o.frequency.exponentialRampToValueAtTime(180, now + 0.18);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      o.connect(g); g.connect(ac.destination);
+      o.start(now); o.stop(now + 0.21);
+    } else if (type === 'win') {
+      // Kısa zafer akoru
+      [523.25, 659.25, 783.99].forEach((freq, i) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + i * 0.09);
+        g.gain.setValueAtTime(0.09, now + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.35);
+        o.connect(g); g.connect(ac.destination);
+        o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.36);
+      });
+    }
   } catch (e) {}
 }
+
+function triggerHitFX(r, c, size, heavy) {
+  const board = $('board');
+  if (!board) return;
+  if (heavy) {
+    board.classList.remove('shake');
+    void board.offsetWidth;
+    board.classList.add('shake');
+  }
+  const cell = parseFloat(board.style.width) / state.size;
+  const fx = document.createElement('div');
+  fx.className = 'fx-burst';
+  const sz = (size || 1) * cell;
+  fx.style.cssText = `left:${c * cell}px;top:${r * cell}px;width:${sz}px;height:${sz}px`;
+  board.appendChild(fx);
+  setTimeout(() => fx.remove(), 380);
+}
+
 
 let _lastEndModal = false;
 const _origDoMove = _doMove;
