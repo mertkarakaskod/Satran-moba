@@ -766,11 +766,17 @@ _doMove = function(piece, mv) {
         { t: '🏠 Ana Menü', cls: '', fn: () => { _lastEndModal = false; exitToMenu(); } }
       ]
     });
-  } else if (!state.winner) {
+    } else if (!state.winner) {
     _lastEndModal = false;
-    playSfx(state.pieces.length < before ? 'cap' : 'move');
+    if (mv.toggleStealth) playSfx('stealth');
+    else if (state.pieces.length < before) {
+      const isMega = piece.type === 'MK';
+      playSfx(isMega ? 'mega' : 'cap');
+      triggerHitFX(mv.r, mv.c, piece.size, isMega);
+    } else playSfx('move');
   }
 };
+
 
 // 5. Draft Denge Testi
 function runDraftTest() {
