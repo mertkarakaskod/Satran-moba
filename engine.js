@@ -275,25 +275,45 @@ function cloneS(s) {
 function evalS(s, c) {
   let v = 0;
   const ks = {};
+  const mid = (s.size - 1) / 2;
   for (const p of s.pieces) if (p.type === 'K') ks[p.color] = p;
+
   for (const p of s.pieces) {
     const col = p.color;
+    const opp = col === 'white' ? 'black' : 'white';
     let x = VAL[p.type] || 1;
+
     if (p.type === 'P') {
       const adv = col === 'white' ? s.size - 1 - p.r : p.r;
-      x += adv * adv * 0.012 + adv * 0.05;
-    } else if (p.type !== 'K' && p.type !== 'SH') {
-      const ek = ks[col === 'white' ? 'black' : 'white'];
-      if (ek) x += (s.size * 2 - Math.max(Math.abs(p.r - ek.r), Math.abs(p.c - ek.c))) * 0.03;
-    }
-    if (p.type === 'SH') {
+      x += adv * adv * 0.015 + adv * 0.06;
+    } else if (p.type === 'SH') {
       const k = ks[col];
-      if (k && Math.abs(k.r - p.r) + Math.abs(k.c - p.c) === 1) x += 0.8;
+      if (k && Math.abs(k.r - p.r) + Math.abs(k.c - p.c) === 1) x += 1.4;
+      if (shielded(s, p)) x += 0.2;
+    } else if (p.type !== 'K') {
+      // Merkez kontrolü
+      const distMid = Math.abs(p.r - mid) + Math.abs(p.c - mid);
+      x += Math.max(0, (s.size - distMid) * 0.04);
+
+      // Rakip şaha baskı
+      const ek = ks[opp];
+      if (ek) {
+        const dEk = Math.max(Math.abs(p.r - ek.r), Math.abs(p.c - ek.c));
+        x += (s.size * 2 - dEk) * 0.035;
+      }
+
+      // Korunan (Kalkanlı) taş avantajı
+      if (shielded(s, p)) x += 0.5;
     }
+
+    // Gizli gölge pozisyon avantajı
+    if (p.type === 'SD' && p.hidden) x += 0.3;
+
     v += col === c ? x : -x;
   }
   return v;
 }
+
 
 function genMoves(s) {
   const a = [];
