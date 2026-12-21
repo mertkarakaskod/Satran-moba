@@ -771,7 +771,6 @@ _doMove = function(piece, mv) {
     };
     if (isKingKill) playFinisher(piece.type, showEnd);
     else showEnd();
-  }
 
     } else if (!state.winner) {
     _lastEndModal = false;
