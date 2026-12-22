@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moba-chess-v3.7';
+const CACHE_NAME = 'moba-chess-v3.7.1';
 const ASSETS = ['./', './index.html', './style.css', './engine.js', './app.js', './manifest.json'];
 
 self.addEventListener('install', e => {
