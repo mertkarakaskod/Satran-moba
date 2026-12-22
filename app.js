@@ -11,6 +11,8 @@ const firebaseConfig = {
 
 let db = null, roomRef = null, roomCode = null, myColor = null, roomListener = null, adminOpen = false;
 try { firebase.initializeApp(firebaseConfig); db = firebase.database(); } catch (e) { console.warn(e); }
+let matchHist = []; // Tüm hamlelerin tahta geçmişi
+let anMode = false, anIdx = 0;
 
 const FORFEIT_SEC = 90;
 let state, mode = '12orig', showLabels = true, free = false, tool = 'play', palType = 'MK', selId = null, legal = [];
@@ -759,36 +761,18 @@ function triggerHitFX(r, c, size, heavy) {
   board.appendChild(fx);
   setTimeout(() => fx.remove(), 380);
 }
-
-
 let _lastEndModal = false;
 const _origDoMove = _doMove;
 _doMove = function(piece, mv) {
   const before = state.pieces.length;
   _origDoMove(piece, mv);
-   if (!anMode) recordSnap();
+  if (!anMode) recordSnap();
   if (state.winner && !_lastEndModal) {
-    _lastEndModal = true;
-    playSfx('win');
     const isDraw = state.winner === 'draw';
     const isKingKill = !isDraw && !state.timeout && !state.resigned && !state.forfeit;
-    const showEnd = () => {
-      const title = isDraw ? '🤝 Beraberlik!' : `🏆 ${state.winner === 'white' ? 'Beyaz' : 'Siyah'} Kazandı!`;
-      const sub = isDraw ? 'Maç berabere bitti.' : (state.timeout ? 'Rakibin süresi doldu.' : state.resigned ? 'Rakip teslim oldu.' : state.forfeit ? 'Rakip ayrıldı.' : 'Şah alındı!');
-      showModal({
-        id: 'gameover',
-        title,
-        html: `<div class="end-badge">${isDraw ? '🤝' : '👑'}</div><p>${sub}</p>`,
-        buttons: [
-          { t: '🔄 Yeni Maç', cls: 'primary', fn: () => { _lastEndModal = false; newGame(); } },
-          { t: '🏠 Ana Menü', cls: '', fn: () => { _lastEndModal = false; exitToMenu(); } }
-        ]
-      });
-    };
-    if (isKingKill) playFinisher(piece.type, showEnd);
-    else showEnd();
-
-    } else if (!state.winner) {
+    if (isKingKill) playFinisher(piece.type, showGameOver);
+    else showGameOver();
+  } else if (!state.winner) {
     _lastEndModal = false;
     if (mv.toggleStealth) playSfx('stealth');
     else if (state.pieces.length < before) {
@@ -924,8 +908,6 @@ function playMp3(name) {
   return true;
 }
 // --- Maç Analizi & Gelişmiş Oyun Sonu Sistemi ---
-let matchHist = []; // Tüm hamlelerin tahta geçmişi
-let anMode = false, anIdx = 0;
 
 function recordSnap() {
   if (!state) return;
