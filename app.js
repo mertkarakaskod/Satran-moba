@@ -907,3 +907,71 @@ function playMp3(name) {
   a.play().catch(() => {});
   return true;
 }
+// --- Maç Analizi & Gelişmiş Oyun Sonu Sistemi ---
+let matchHist = []; // Tüm hamlelerin tahta geçmişi
+let anMode = false, anIdx = 0;
+
+function recordSnap() {
+  if (!state) return;
+  const s = JSON.stringify(state);
+  if (!matchHist.length || matchHist[matchHist.length - 1] !== s) {
+    matchHist.push(s);
+  }
+}
+
+function showGameOver() {
+  if (!state || !state.winner || _lastEndModal || anMode) return;
+  _lastEndModal = true;
+  if (typeof playSfx === 'function') playSfx('win');
+  const isDraw = state.winner === 'draw';
+  const title = isDraw ? '🤝 Beraberlik!' : `🏆 ${state.winner === 'white' ? 'Beyaz' : 'Siyah'} Kazandı!`;
+  const sub = isDraw
+    ? 'Maç berabere bitti.'
+    : state.timeout ? 'Rakibin süresi doldu.'
+    : state.resigned ? 'Rakip teslim oldu.'
+    : state.forfeit ? 'Rakip oyundan ayrıldı.'
+    : 'Şah alındı!';
+
+  const btns = [
+    { t: '🔍 Analiz Et', cls: 'primary', fn: () => startAnalysis() },
+    { t: '🔄 Rövanş İste', cls: 'primary', fn: () => { _lastEndModal = false; newGame(); } }
+  ];
+  if (gameType === 'online') {
+    btns.push({ t: '🆕 Yeni Oda', cls: '', fn: () => { leaveRoom(); createRoom(); } });
+  }
+  btns.push({ t: '🏠 Ana Menü', cls: '', fn: () => { _lastEndModal = false; exitToMenu(); } });
+
+  showModal({
+    id: 'gameover',
+    title,
+    html: `<div class="end-badge">${isDraw ? '🤝' : '👑'}</div><p>${sub}</p>`,
+    buttons: btns
+  });
+}
+
+function startAnalysis() {
+  if (!matchHist.length) recordSnap();
+  anMode = true;
+  anIdx = matchHist.length - 1;
+  $('analysisBar').style.display = 'flex';
+  updateAnalysisView();
+}
+
+function stopAnalysis() {
+  anMode = false;
+  $('analysisBar').style.display = 'none';
+}
+
+function anStep(delta) {
+  if (!anMode || !matchHist.length) return;
+  anIdx = Math.max(0, Math.min(matchHist.length - 1, anIdx + delta));
+  updateAnalysisView();
+}
+
+function updateAnalysisView() {
+  state = JSON.parse(matchHist[anIdx]);
+  selId = null; legal = [];
+  $('anInfo').textContent = `${anIdx}/${matchHist.length - 1}`;
+  setStatus(`🔍 Analiz Modu — Hamle ${anIdx}/${matchHist.length - 1}`);
+  render();
+}
