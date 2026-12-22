@@ -240,6 +240,9 @@ function listenRoom(code) {
     if (state.clock) clockCfg = { min: state.clock.min, inc: state.clock.incs };
     const pt = lastTurnSeen; lastTurnSeen = state.turn;
     if (gameType === 'online' && pt !== null && !state.winner && state.turn === myColor && pt !== myColor) notifyTurn();
+   if (!anMode) recordSnap();
+if (state.winner && !anMode) showGameOver();
+else if (!state.winner) _lastEndModal = false;
     updateTurnStatus(); render(); updateUndoUI();
   });
 }
