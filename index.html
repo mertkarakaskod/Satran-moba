@@ -108,6 +108,15 @@
   <div class="card" id="draft" style="display:none"></div>
   <div id="clockBar" class="clockbar"></div>
   <div id="capBar" class="capbar"></div>
+  <div id="analysisBar" style="display:none;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin:8px 0">
+  <button onclick="anStep(-999)">⏮️</button>
+  <button onclick="anStep(-1)">◀️</button>
+  <span id="anInfo" style="font-size:13px;font-weight:700;min-width:72px;text-align:center">0/0</span>
+  <button onclick="anStep(1)">▶️</button>
+  <button onclick="anStep(999)">⏭️</button>
+  <button class="primary" onclick="newGame()">🔄 Rövanş</button>
+  <button onclick="exitToMenu()">🏠 Menü</button>
+</div>
   <div class="bw" id="bw"><div id="board"></div></div>
   <div class="react-row online-only">
     <button onclick="sendReact('👍')">👍</button><button onclick="sendReact('😂')">😂</button>
