@@ -691,7 +691,6 @@ function showGuide() {
 
 window.addEventListener('resize', () => { if (state && $('game').style.display !== 'none') render(); });
 window.addEventListener('beforeunload', e => { if (roomRef && state && !state.winner) { e.preventDefault(); e.returnValue = ''; } });
-renderPalette(); resetGame(); initMenu(); setInterval(() => { if (state && $('game').style.display !== 'none') updateClock(); }, 250);
 // 4. Ses Efektleri & Oyun Sonu Ekranı
 function playSfx(type) {
   try {
@@ -973,3 +972,6 @@ function updateAnalysisView() {
   setStatus(`🔍 Analiz Modu — Hamle ${anIdx}/${matchHist.length - 1}`);
   render();
 }
+
+// ---- Başlatma: tüm tanımlar yüklendikten sonra, dosyanın en sonunda çalışmalı ----
+renderPalette(); resetGame(); initMenu(); setInterval(() => { if (state && $('game').style.display !== 'none') updateClock(); }, 250);
