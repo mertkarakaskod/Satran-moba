@@ -146,7 +146,16 @@ function forfeitWin() {
 
 function updateUndoUI() {
   const b = $('undoBtn');
+  const over = !!(state && state.winner);
+  document.querySelectorAll('.ob-only, .online-only').forEach(el => {
+    const txt = (el.textContent || '').toLowerCase();
+    if (txt.includes('teslim') || txt.includes('beraber') || txt.includes('geri al')) {
+      el.style.display = (over || anMode) ? 'none' : '';
+    }
+  });
   if (!b) return;
+  if (over || anMode) { b.style.display = 'none'; return; }
+  b.style.display = '';
   if (gameType === 'online') {
     const v = roomVal || {}, u = v.undo, pend = u && u.status === 'pending';
     b.disabled = !(!state.winner && !setup && v.prev && v.lastMover === myColor && !pend);
@@ -156,6 +165,7 @@ function updateUndoUI() {
     b.textContent = '↩️ Geri Al';
   }
 }
+
 
 function handleUndo(val) {
   const u = val.undo;
