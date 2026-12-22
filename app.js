@@ -764,7 +764,8 @@ const _origDoMove = _doMove;
 _doMove = function(piece, mv) {
   const before = state.pieces.length;
   _origDoMove(piece, mv);
-    if (state.winner && !_lastEndModal) {
+   if (!anMode) recordSnap();
+  if (state.winner && !_lastEndModal) {
     _lastEndModal = true;
     playSfx('win');
     const isDraw = state.winner === 'draw';
