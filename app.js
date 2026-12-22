@@ -409,10 +409,12 @@ function clearBoard() {
 }
 
 function resetGame() {
+  matchHist = []; stopAnalysis(); _lastEndModal = false;
   setup = null; $('draft').style.display = 'none'; state = init(mode); selId = null; legal = [];
   updateTurnStatus(); render();
   if (mode === 'draft12') draftStart(); else if (roomRef) syncStateToDB();
 }
+
 
 function runSim() {
   let w = 0, b = 0, d = 0, oob = 0, dup = 0;
